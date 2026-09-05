@@ -47,12 +47,27 @@
         </DataTemplate>
 
         <Style
-            x:Key="HoverActionButtonStyle"
+            x:Key="CompactHoverActionButtonStyle"
             BasedOn="{StaticResource DefaultButtonStyle}"
             TargetType="Button">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style
+            x:Key="HoverActionButtonStyle"
+            BasedOn="{StaticResource DefaultButtonStyle}"
+            TargetType="Button">
+            <Setter Property="MinWidth" Value="36" />
+            <Setter Property="MinHeight" Value="42" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Background" Value="{ThemeResource HoverActionButtonBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource HoverActionButtonBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
     </UserControl.Resources>
 
@@ -63,19 +78,6 @@
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
             x:DefaultBindMode="OneWay">
-
-            <Grid x:Name="UnreadContainer">
-                <Ellipse
-                    Width="8"
-                    Height="8"
-                    Margin="0,12,8,0"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Canvas.ZIndex="0"
-                    Fill="{ThemeResource SystemAccentColor}"
-                    Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(MailItemInformation.IsRead), Mode=OneWay}" />
-            </Grid>
-
 
             <Border
                 x:Name="RootContainerVisualWrapper"
@@ -115,84 +117,191 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <!--  Sender + IsDraft + Hover Buttons  -->
+                        <!--  Row 0: Sender + IsDraft (left), TopRight status/hover area (right)  -->
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <!--  IsDraft Tag  -->
-                            <TextBlock
-                                x:Name="DraftTitle"
-                                Margin="0,0,4,0"
-                                x:Load="{x:Bind MailItemInformation.IsDraft, Mode=OneWay}"
-                                Foreground="{StaticResource DeleteBrush}">
+                            <Grid Grid.Column="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
 
-                                <Run Text="[" /><Run Text="{x:Bind domain:Translator.Draft, Mode=OneTime}" /><Run Text="]" /> <Run Text=" " />
-                            </TextBlock>
+                                <!--  IsDraft Tag  -->
+                                <TextBlock
+                                    x:Name="DraftTitle"
+                                    Margin="0,0,4,0"
+                                    x:Load="{x:Bind MailItemInformation.IsDraft, Mode=OneWay}"
+                                    Foreground="{StaticResource DeleteBrush}">
 
-                            <!--  Sender  -->
-                            <TextBlock
-                                x:Name="SenderTextFromName"
+                                    <Run Text="[" /><Run Text="{x:Bind domain:Translator.Draft, Mode=OneTime}" /><Run Text="]" /> <Run Text=" " />
+                                </TextBlock>
+
+                                <!--  Sender  -->
+                                <TextBlock
+                                    x:Name="SenderTextFromName"
+                                    Grid.Column="1"
+                                    Text="{x:Bind MailItemInformation.FromName, Mode=OneWay}"
+                                    TextTrimming="WordEllipsis"
+                                    Visibility="{x:Bind helpers:XamlHelpers.StringToVisibilityConverter(MailItemInformation.FromName), Mode=OneWay}" />
+
+                                <!--  Sender  -->
+                                <TextBlock
+                                    x:Name="SenderTextFromAddress"
+                                    Grid.Column="1"
+                                    Text="{x:Bind MailItemInformation.FromAddress}"
+                                    TextTrimming="CharacterEllipsis"
+                                    Visibility="{x:Bind helpers:XamlHelpers.StringToVisibilityReversedConverter(MailItemInformation.FromName), Mode=OneWay}" />
+                            </Grid>
+
+                            <!--  Compact: hosts the compact hover buttons + unread dot.  -->
+                            <Grid
+                                x:Name="CompactTopRightArea"
                                 Grid.Column="1"
-                                Text="{x:Bind MailItemInformation.FromName, Mode=OneWay}"
-                                TextTrimming="WordEllipsis"
-                                Visibility="{x:Bind helpers:XamlHelpers.StringToVisibilityConverter(MailItemInformation.FromName), Mode=OneWay}" />
-
-                            <!--  Sender  -->
-                            <TextBlock
-                                x:Name="SenderTextFromAddress"
-                                Grid.Column="1"
-                                Text="{x:Bind MailItemInformation.FromAddress}"
-                                TextTrimming="CharacterEllipsis"
-                                Visibility="{x:Bind helpers:XamlHelpers.StringToVisibilityReversedConverter(MailItemInformation.FromName), Mode=OneWay}" />
-
-                            <!--  Hover button  -->
-                            <StackPanel
-                                x:Name="HoverActionButtons"
-                                Grid.Column="2"
+                                Margin="8,0,0,0"
                                 HorizontalAlignment="Right"
-                                Background="Transparent"
-                                Canvas.ZIndex="999"
-                                ChildrenTransitions="{x:Null}"
-                                Orientation="Horizontal"
-                                Spacing="12"
+                                VerticalAlignment="Top">
+                                <Grid
+                                    x:Name="CompactUnreadContainer"
+                                    Margin="0,12,8,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top">
+                                    <Ellipse
+                                        Width="8"
+                                        Height="8"
+                                        Fill="{ThemeResource SystemAccentColor}"
+                                        Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(MailItemInformation.IsRead), Mode=OneWay}" />
+                                </Grid>
+
+                                <StackPanel
+                                    x:Name="CompactHoverActionButtons"
+                                    HorizontalAlignment="Right"
+                                    Orientation="Horizontal"
+                                    Spacing="12"
+                                    Visibility="Collapsed">
+                                    <Button
+                                        AutomationProperties.AutomationId="CompactFirstAction"
+                                        Click="FirstActionClicked"
+                                        Style="{StaticResource CompactHoverActionButtonStyle}">
+                                        <Button.Content>
+                                            <coreControls:WinoFontIcon FontSize="16" Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(LeftHoverAction), Mode=OneWay}" />
+                                        </Button.Content>
+                                    </Button>
+
+                                    <Button
+                                        AutomationProperties.AutomationId="CompactSecondAction"
+                                        Click="SecondActionClicked"
+                                        Style="{StaticResource CompactHoverActionButtonStyle}">
+                                        <Button.Content>
+                                            <coreControls:WinoFontIcon FontSize="16" Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(CenterHoverAction), Mode=OneWay}" />
+                                        </Button.Content>
+                                    </Button>
+
+                                    <Button
+                                        AutomationProperties.AutomationId="CompactThirdAction"
+                                        Click="ThirdActionClicked"
+                                        Style="{StaticResource CompactHoverActionButtonStyle}">
+                                        <Button.Content>
+                                            <coreControls:WinoFontIcon FontSize="16" Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(RightHoverAction), Mode=OneWay}" />
+                                        </Button.Content>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!--  Modern: chip-style hover buttons + inline attachment/flag/unread.  -->
+                            <Grid
+                                x:Name="ModernTopRightArea"
+                                Grid.Column="1"
+                                Margin="8,0,0,0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Stretch"
                                 Visibility="Collapsed">
-                                <Button
-                                    AutomationProperties.AutomationId="XBindHelpersXamlHelpersGetOperationStringLeftHoverActionModeOneWay"
-                                    AutomationProperties.Name="{x:Bind helpers:XamlHelpers.GetOperationString(LeftHoverAction), Mode=OneWay}"
-                                    Click="FirstActionClicked"
-                                    Style="{StaticResource HoverActionButtonStyle}">
-                                    <Button.Content>
-                                        <coreControls:WinoFontIcon FontSize="16" Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(LeftHoverAction), Mode=OneWay}" />
-                                    </Button.Content>
-                                </Button>
+                                <StackPanel
+                                    x:Name="ModernNonHoverStatusContainer"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                                    <coreControls:WinoFontIcon
+                                        x:Name="ModernAttachmentIcon"
+                                        x:Load="{x:Bind MailItemInformation.HasAttachments, Mode=OneWay}"
+                                        Margin="0,7,0,0"
+                                        FontSize="14"
+                                        Foreground="{StaticResource AttachmentBrush}"
+                                        Icon="Attachment" />
 
-                                <Button
-                                    AutomationProperties.AutomationId="XBindHelpersXamlHelpersGetOperationStringCenterHoverActionModeOneWay"
-                                    AutomationProperties.Name="{x:Bind helpers:XamlHelpers.GetOperationString(CenterHoverAction), Mode=OneWay}"
-                                    Click="SecondActionClicked"
-                                    Style="{StaticResource HoverActionButtonStyle}">
-                                    <Button.Content>
-                                        <coreControls:WinoFontIcon FontSize="16" Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(CenterHoverAction), Mode=OneWay}" />
-                                    </Button.Content>
-                                </Button>
+                                    <coreControls:WinoFontIcon
+                                        x:Name="ModernFlaggedIcon"
+                                        x:Load="{x:Bind MailItemInformation.IsFlagged, Mode=OneWay}"
+                                        Margin="0,7,0,0"
+                                        FontSize="14"
+                                        Foreground="{StaticResource FlaggedBrush}"
+                                        Icon="Flag" />
 
-                                <Button
-                                    AutomationProperties.AutomationId="XBindHelpersXamlHelpersGetOperationStringRightHoverActionModeOneWay"
-                                    AutomationProperties.Name="{x:Bind helpers:XamlHelpers.GetOperationString(RightHoverAction), Mode=OneWay}"
-                                    Click="ThirdActionClicked"
-                                    Style="{StaticResource HoverActionButtonStyle}">
-                                    <Button.Content>
-                                        <coreControls:WinoFontIcon FontSize="16" Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(RightHoverAction), Mode=OneWay}" />
-                                    </Button.Content>
-                                </Button>
-                            </StackPanel>
+                                    <Ellipse
+                                        x:Name="ModernUnreadIndicator"
+                                        Width="8"
+                                        Height="8"
+                                        Margin="0,11,0,0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Fill="{ThemeResource SystemAccentColor}"
+                                        Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(MailItemInformation.IsRead), Mode=OneWay}" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    x:Name="ModernHoverActionsContainer"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    Visibility="Collapsed">
+                                    <Button
+                                        x:Name="ModernFirstActionButton"
+                                        AutomationProperties.AutomationId="ModernFirstAction"
+                                        Click="FirstActionClicked"
+                                        Style="{StaticResource HoverActionButtonStyle}">
+                                        <Button.Content>
+                                            <coreControls:WinoFontIcon
+                                                x:Name="ModernFirstActionIcon"
+                                                FontSize="18"
+                                                Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(LeftHoverAction), Mode=OneWay}" />
+                                        </Button.Content>
+                                    </Button>
+
+                                    <Button
+                                        x:Name="ModernSecondActionButton"
+                                        AutomationProperties.AutomationId="ModernSecondAction"
+                                        Click="SecondActionClicked"
+                                        Style="{StaticResource HoverActionButtonStyle}">
+                                        <Button.Content>
+                                            <coreControls:WinoFontIcon
+                                                x:Name="ModernSecondActionIcon"
+                                                FontSize="18"
+                                                Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(CenterHoverAction), Mode=OneWay}" />
+                                        </Button.Content>
+                                    </Button>
+
+                                    <Button
+                                        x:Name="ModernThirdActionButton"
+                                        AutomationProperties.AutomationId="ModernThirdAction"
+                                        Click="ThirdActionClicked"
+                                        Style="{StaticResource HoverActionButtonStyle}">
+                                        <Button.Content>
+                                            <coreControls:WinoFontIcon
+                                                x:Name="ModernThirdActionIcon"
+                                                FontSize="18"
+                                                Icon="{x:Bind helpers:XamlHelpers.GetWinoIconGlyph(RightHoverAction), Mode=OneWay}" />
+                                        </Button.Content>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
                         </Grid>
 
-                        <!--  Subject + IsDraft  -->
+<!--  Subject + IsDraft  -->
                         <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />

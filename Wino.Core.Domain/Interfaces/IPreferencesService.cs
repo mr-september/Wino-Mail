@@ -233,6 +233,12 @@ public interface IPreferencesService : INotifyPropertyChanged
     MailOperation RightHoverAction { get; set; }
 
     /// <summary>
+    /// Setting: Visual style for hover action buttons. Standard = flat compact icons,
+    /// Large = rounded chip buttons with a theme-aware background/border.
+    /// </summary>
+    HoverActionSize HoverActionSize { get; set; }
+
+    /// <summary>
     /// Setting: Which entity id (merged account or folder) should be expanded automatically on startup.
     /// </summary>
     Guid? StartupEntityId { get; set; }

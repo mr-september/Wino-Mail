@@ -14,6 +14,7 @@ using Wino.Core.Domain.Models.MailItem;
 using Wino.Extensions;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.WinUI;
+using Wino.Mail.WinUI.Controls;
 
 namespace Wino.Controls;
 
@@ -21,7 +22,18 @@ public sealed partial class MailItemDisplayInformationControl : UserControl
 {
     public ImagePreviewControl GetImagePreviewControl() => ContactImage;
 
+    /// <summary>
+    /// Returns the icon font size for the modern (chip-style) hover action buttons.
+    /// </summary>
+    public double GetHoverActionFontSizeForInner() => HoverActionSize switch
+    {
+        HoverActionSize.Large => 20.0,
+        _ => 16.0,
+    };
+
     public bool IsRunningHoverAction { get; set; }
+
+    private bool _isPointerOver;
 
     // Busy animation fields
     private Compositor? _compositor;
@@ -54,6 +66,9 @@ public sealed partial class MailItemDisplayInformationControl : UserControl
     [GeneratedDependencyProperty(DefaultValue = true)]
     public partial bool IsHoverActionsEnabled { get; set; }
 
+    [GeneratedDependencyProperty(DefaultValue = HoverActionSize.Standard)]
+    public partial HoverActionSize HoverActionSize { get; set; }
+
     public event EventHandler<MailOperationPreperationRequest>? HoverActionExecuted;
 
     [GeneratedDependencyProperty(DefaultValue = Wino.Core.Domain.Enums.TimeFormatPreference.UseLanguageCulture)]
@@ -83,6 +98,12 @@ public sealed partial class MailItemDisplayInformationControl : UserControl
         LeftHoverAction = preferencesService.LeftHoverAction;
         CenterHoverAction = preferencesService.CenterHoverAction;
         RightHoverAction = preferencesService.RightHoverAction;
+        HoverActionSize = preferencesService.HoverActionSize;
+
+        // Apply initial hover-state visuals before first render so the row layout is right.
+        UpdateHoverActionAppearance();
+        UpdateLayoutForDisplayMode();
+        UpdateHoverState(false);
 
         var compositor = this.Visual().Compositor;
 
@@ -97,6 +118,28 @@ public sealed partial class MailItemDisplayInformationControl : UserControl
 
         // Initialize shimmer effect compositor
         _compositor = this.Visual().Compositor;
+    }
+
+    // React to DP changes that affect hover-action visuals.
+    partial void OnHoverActionSizePropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        UpdateHoverActionAppearance();
+        UpdateHoverState(_isPointerOver);
+    }
+
+    partial void OnIsHoverActionsEnabledPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        UpdateHoverState(_isPointerOver);
+    }
+
+    partial void OnLeftHoverActionPropertyChanged(DependencyPropertyChangedEventArgs e) => UpdateHoverActionAppearance();
+    partial void OnCenterHoverActionPropertyChanged(DependencyPropertyChangedEventArgs e) => UpdateHoverActionAppearance();
+    partial void OnRightHoverActionPropertyChanged(DependencyPropertyChangedEventArgs e) => UpdateHoverActionAppearance();
+
+    partial void OnDisplayModePropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        UpdateLayoutForDisplayMode();
+        UpdateHoverState(_isPointerOver);
     }
 
     partial void OnMailItemInformationPropertyChanged(DependencyPropertyChangedEventArgs e)
@@ -130,10 +173,8 @@ public sealed partial class MailItemDisplayInformationControl : UserControl
     {
         if (_compositor == null) return;
 
-        // Get the visual for the content area
         _contentVisual = ElementCompositionPreview.GetElementVisual(MainContentContainer);
 
-        // Create a subtle opacity pulse animation (1.0 -> 0.4 -> 1.0)
         _opacityAnimation = _compositor.CreateScalarKeyFrameAnimation();
         _opacityAnimation.InsertKeyFrame(0f, 1f);
         _opacityAnimation.InsertKeyFrame(0.5f, 0.4f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.42f, 0f), new Vector2(0.58f, 1f)));
@@ -141,7 +182,6 @@ public sealed partial class MailItemDisplayInformationControl : UserControl
         _opacityAnimation.Duration = TimeSpan.FromSeconds(1.0);
         _opacityAnimation.IterationBehavior = AnimationIterationBehavior.Forever;
 
-        // Start animation
         _contentVisual.StartAnimation("Opacity", _opacityAnimation);
     }
 
@@ -150,10 +190,7 @@ public sealed partial class MailItemDisplayInformationControl : UserControl
         if (_contentVisual != null)
         {
             _contentVisual.StopAnimation("Opacity");
-
-            // Reset to default value
             _contentVisual.Opacity = 1f;
-
             _contentVisual = null;
         }
 
@@ -199,22 +236,94 @@ public sealed partial class MailItemDisplayInformationControl : UserControl
         }
     }
 
+    /// <summary>
+    /// Toggles the visible top-right region based on DisplayMode (Compact vs Spacious/Medium).
+    /// In Compact, only the compact region (with the in-row hover buttons) is shown.
+    /// Otherwise the modern region (chip-style buttons + inline status icons) is shown.
+    /// </summary>
+    private void UpdateLayoutForDisplayMode()
+    {
+        bool isCompact = DisplayMode == MailListDisplayMode.Compact;
+
+        CompactTopRightArea.Visibility = isCompact ? Visibility.Visible : Visibility.Collapsed;
+        ModernTopRightArea.Visibility = isCompact ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>
+    /// Updates the modern-region chip-button visual properties from the HoverActionSize preference.
+    /// Standard = 36x42 with 16px icons and 6px spacing.
+    /// Large = 46x52 with 20px icons and 10px spacing.
+    /// </summary>
+    private void UpdateHoverActionAppearance()
+    {
+        bool isLarge = HoverActionSize == HoverActionSize.Large;
+        double buttonWidth = isLarge ? 46 : 36;
+        double buttonHeight = isLarge ? 52 : 42;
+        double iconSize = isLarge ? 20 : 16;
+        double spacing = isLarge ? 10 : 6;
+        Thickness padding = isLarge ? new Thickness(11, 9, 11, 9) : new Thickness(8, 6, 8, 6);
+
+        ModernHoverActionsContainer.Spacing = spacing;
+
+        ApplyModernButtonSizing(ModernFirstActionButton, ModernFirstActionIcon, buttonWidth, buttonHeight, iconSize, padding);
+        ApplyModernButtonSizing(ModernSecondActionButton, ModernSecondActionIcon, buttonWidth, buttonHeight, iconSize, padding);
+        ApplyModernButtonSizing(ModernThirdActionButton, ModernThirdActionIcon, buttonWidth, buttonHeight, iconSize, padding);
+    }
+
+    private static void ApplyModernButtonSizing(Button button, WinoFontIcon icon, double width, double height, double iconSize, Thickness padding)
+    {
+        button.MinWidth = width;
+        button.MinHeight = height;
+        button.Padding = padding;
+        icon.FontSize = iconSize;
+    }
+
+    /// <summary>
+    /// Manages the visibility of the two hover-action regions as the pointer enters/exits,
+    /// honouring the user's HoverActionSize choice and the master IsHoverActionsEnabled toggle.
+    /// </summary>
+    private void UpdateHoverState(bool isPointerOver)
+    {
+        if (!IsHoverActionsEnabled)
+        {
+            CompactHoverActionButtons.Visibility = Visibility.Collapsed;
+            CompactUnreadContainer.Visibility = Visibility.Visible;
+            ModernHoverActionsContainer.Visibility = Visibility.Collapsed;
+            ModernNonHoverStatusContainer.Visibility = Visibility.Visible;
+            return;
+        }
+
+        bool isCompact = DisplayMode == MailListDisplayMode.Compact;
+        bool shouldShowHover = isPointerOver;
+
+        if (isCompact)
+        {
+            CompactHoverActionButtons.Visibility = shouldShowHover ? Visibility.Visible : Visibility.Collapsed;
+            CompactUnreadContainer.Visibility = shouldShowHover ? Visibility.Collapsed : Visibility.Visible;
+
+            ModernHoverActionsContainer.Visibility = Visibility.Collapsed;
+            ModernNonHoverStatusContainer.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            CompactHoverActionButtons.Visibility = Visibility.Collapsed;
+            CompactUnreadContainer.Visibility = Visibility.Visible;
+
+            ModernHoverActionsContainer.Visibility = shouldShowHover ? Visibility.Visible : Visibility.Collapsed;
+            ModernNonHoverStatusContainer.Visibility = shouldShowHover ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+
     private void ControlPointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (IsHoverActionsEnabled)
-        {
-            HoverActionButtons.Visibility = Visibility.Visible;
-            UnreadContainer.Visibility = Visibility.Collapsed;
-        }
+        _isPointerOver = true;
+        UpdateHoverState(true);
     }
 
     private void ControlPointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (IsHoverActionsEnabled)
-        {
-            HoverActionButtons.Visibility = Visibility.Collapsed;
-            UnreadContainer.Visibility = Visibility.Visible;
-        }
+        _isPointerOver = false;
+        UpdateHoverState(false);
     }
 
     private void ExecuteHoverAction(MailOperation operation)

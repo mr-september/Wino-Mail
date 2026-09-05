@@ -27,6 +27,12 @@ public partial class MessageListPageViewModel : MailBaseViewModel
         MailOperation.MoveToJunk
     ];
 
+    private readonly List<HoverActionSize> availableHoverActionSizes =
+    [
+        HoverActionSize.Standard,
+        HoverActionSize.Large
+    ];
+
     private readonly List<MailOperation> availableSwipeActions =
     [
         MailOperation.Archive,
@@ -57,6 +63,12 @@ public partial class MessageListPageViewModel : MailBaseViewModel
         Translator.HoverActionOption_ToggleFlag,
         Translator.HoverActionOption_ToggleRead,
         Translator.HoverActionOption_MoveJunk
+    ];
+
+    public List<string> AvailableHoverActionSizeTranslations { get; set; } =
+    [
+        Translator.HoverActionSize_Standard,
+        Translator.HoverActionSize_Large
     ];
 
     public List<string> AvailableSwipeActionsTranslations { get; set; } =
@@ -232,6 +244,21 @@ public partial class MessageListPageViewModel : MailBaseViewModel
     }
     #endregion
 
+    private int hoverActionSizeIndex;
+    public int SelectedHoverActionSizeIndex
+    {
+        get => hoverActionSizeIndex;
+        set
+        {
+            if (SetProperty(ref hoverActionSizeIndex, value) && IsValidHoverActionSizeIndex(value))
+            {
+                PreferencesService.HoverActionSize = availableHoverActionSizes[value];
+            }
+        }
+    }
+
+    private bool IsValidHoverActionSizeIndex(int index) => index >= 0 && index < availableHoverActionSizes.Count;
+
     public MessageListPageViewModel(IPreferencesService preferencesService,
                                     IThumbnailService thumbnailService,
                                     IStatePersistanceService statePersistenceService,
@@ -251,6 +278,7 @@ public partial class MessageListPageViewModel : MailBaseViewModel
         selectedThreadItemSortingIndex = PreferencesService.IsNewestThreadMailFirst ? 0 : 1;
         selectedAccountNicknamePositionIndex = accountNicknamePositions.IndexOf(PreferencesService.AccountNicknamePosition);
         selectedTimeFormatPreferenceIndex = timeFormatPreferenceOptions.IndexOf(PreferencesService.MailTimeFormatPreference);
+        hoverActionSizeIndex = availableHoverActionSizes.IndexOf(PreferencesService.HoverActionSize);
 
         if (leftHoverActionIndex < 0)
         {
@@ -285,6 +313,11 @@ public partial class MessageListPageViewModel : MailBaseViewModel
         if (selectedTimeFormatPreferenceIndex < 0)
         {
             selectedTimeFormatPreferenceIndex = timeFormatPreferenceOptions.IndexOf(TimeFormatPreference.UseLanguageCulture);
+        }
+
+        if (hoverActionSizeIndex < 0)
+        {
+            hoverActionSizeIndex = 0;
         }
     }
 
